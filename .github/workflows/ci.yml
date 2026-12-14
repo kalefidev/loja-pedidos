@@ -8,6 +8,8 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://loja:loja@localhost:5432/loja
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
