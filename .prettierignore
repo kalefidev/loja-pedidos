@@ -2,3 +2,4 @@ dist
 coverage
 generated
 package-lock.json
+storybook-static

@@ -13,3 +13,5 @@ AGENTS.md
 GEMINI.md
 .claude/
 apps/api/src/generated/
+storybook-static/
+.impeccable/
