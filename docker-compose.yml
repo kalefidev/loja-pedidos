@@ -1,0 +1,21 @@
+name: loja-pedidos
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: loja
+      POSTGRES_PASSWORD: loja
+      POSTGRES_DB: loja
+    ports:
+      - '5432:5432'
+    volumes:
+      - dados-db:/var/lib/postgresql/data
+      - ./docker/criar-banco-teste.sql:/docker-entrypoint-initdb.d/criar-banco-teste.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U loja -d loja']
+      interval: 2s
+      retries: 15
+
+volumes:
+  dados-db:

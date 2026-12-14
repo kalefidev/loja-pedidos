@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Papel {
+  cliente
+  admin
+}
+
+enum StatusPedido {
+  pendente
+  pago
+  enviado
+  cancelado
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel    @default(cliente)
+  criadoEm  DateTime @default(now())
+  pedidos   Pedido[]
+
+  @@map("usuarios")
+}
+
+/// estoque >= 0 e precoCentavos >= 0 garantidos por CHECK na migration
+model Produto {
+  id            Int          @id @default(autoincrement())
+  nome          String
+  slug          String       @unique
+  descricao     String
+  precoCentavos Int
+  estoque       Int
+  ativo         Boolean      @default(true)
+  criadoEm      DateTime     @default(now())
+  atualizadoEm  DateTime     @updatedAt
+  itens         ItemPedido[]
+
+  @@map("produtos")
+}
+
+model Pedido {
+  id            Int          @id @default(autoincrement())
+  usuarioId     Int
+  usuario       Usuario      @relation(fields: [usuarioId], references: [id])
+  status        StatusPedido @default(pendente)
+  totalCentavos Int
+  criadoEm      DateTime     @default(now())
+  itens         ItemPedido[]
+
+  @@index([usuarioId])
+  @@map("pedidos")
+}
+
+/// qtd > 0 garantido por CHECK na migration; precoUnitarioCentavos é o preço no momento do pedido
+model ItemPedido {
+  id                    Int     @id @default(autoincrement())
+  pedidoId              Int
+  pedido                Pedido  @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  produtoId             Int
+  produto               Produto @relation(fields: [produtoId], references: [id])
+  qtd                   Int
+  precoUnitarioCentavos Int
+
+  @@unique([pedidoId, produtoId])
+  @@map("itens_pedido")
+}
