@@ -203,10 +203,12 @@ h3 {
   background: radial-gradient(circle at 50% 70%, #f3d9b8 0%, #ead7c3 45%, #e2d2c1 100%);
 }
 .cartao__chama {
-  width: 18%;
-  aspect-ratio: 1 / 1.6;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: radial-gradient(circle at 50% 70%, #fff1c9 0%, #f2a74b 55%, #a64b24 100%);
+  /* Gota apontando para cima: quadrado com um canto reto, girado 45°. */
+  width: 14%;
+  aspect-ratio: 1;
+  border-radius: 50% 0 50% 50%;
+  background: radial-gradient(circle at 40% 60%, #fff1c9 0%, #f2a74b 55%, #a64b24 100%);
+  transform: rotate(-45deg);
   opacity: 0.9;
 }
 .cartao__corpo {

@@ -16,7 +16,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "storybook": "npm run storybook -w packages/ui"
+    "storybook": "npm run storybook -w packages/ui",
+    "dev:web": "npm run dev -w apps/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

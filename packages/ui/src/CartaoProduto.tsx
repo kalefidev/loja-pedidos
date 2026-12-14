@@ -31,7 +31,7 @@ export function CartaoProduto({
         <span className="cartao__chama" />
       </div>
       <div className="cartao__corpo">
-        <h3 className="cartao__nome">{linkNome ? linkNome(nome) : nome}</h3>
+        <h2 className="cartao__nome">{linkNome ? linkNome(nome) : nome}</h2>
         <p className="cartao__preco">{formatarPreco(precoCentavos)}</p>
         <p className={`cartao__estoque${esgotado ? ' cartao__estoque--esgotado' : ''}`}>
           {situacao}
