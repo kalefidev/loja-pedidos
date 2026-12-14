@@ -2,6 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
+import { limparBanco, logar } from './ajuda.js';
 
 const base = { descricao: 'Vela de teste', precoCentavos: 5000, estoque: 10 };
 
@@ -15,10 +16,10 @@ async function criar(dados: Record<string, unknown>) {
   });
 }
 
+let admin: string;
 beforeEach(async () => {
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE produtos, usuarios, pedidos, itens_pedido RESTART IDENTITY CASCADE',
-  );
+  await limparBanco();
+  admin = (await logar('admin')).auth;
 });
 
 describe('GET /produtos', () => {
@@ -97,6 +98,7 @@ describe('POST /produtos', () => {
   it('cria com slug gerado do nome', async () => {
     const res = await request(app)
       .post('/produtos')
+      .set('Authorization', admin)
       .send({ nome: 'Vela Café & Cedro', ...base });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ slug: 'vela-cafe-cedro', ativo: true, precoCentavos: 5000 });
@@ -105,6 +107,7 @@ describe('POST /produtos', () => {
   it('valida preço inteiro em centavos e estoque não negativo', async () => {
     const res = await request(app)
       .post('/produtos')
+      .set('Authorization', admin)
       .send({ nome: 'X', descricao: 'Y', precoCentavos: 10.5, estoque: -1 });
     expect(res.status).toBe(400);
     const campos = res.body.erro.detalhes.map((d: { campo: string }) => d.campo);
@@ -115,6 +118,7 @@ describe('POST /produtos', () => {
     await criar({ nome: 'Lavanda', slug: 'lavanda' });
     const res = await request(app)
       .post('/produtos')
+      .set('Authorization', admin)
       .send({ nome: 'Lavanda', ...base });
     expect(res.status).toBe(409);
     expect(res.body.erro.codigo).toBe('SLUG_DUPLICADO');
@@ -124,21 +128,30 @@ describe('POST /produtos', () => {
 describe('PATCH /produtos/:id', () => {
   it('edita campos parciais', async () => {
     const p = await criar({ nome: 'Lavanda' });
-    const res = await request(app).patch(`/produtos/${p.id}`).send({ precoCentavos: 6500 });
+    const res = await request(app)
+      .patch(`/produtos/${p.id}`)
+      .set('Authorization', admin)
+      .send({ precoCentavos: 6500 });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ nome: 'Lavanda', precoCentavos: 6500 });
   });
 
   it('404 para id inexistente e 400 para id inválido', async () => {
-    expect((await request(app).patch('/produtos/999').send({ estoque: 1 })).status).toBe(404);
-    expect((await request(app).patch('/produtos/abc').send({ estoque: 1 })).status).toBe(400);
+    expect(
+      (await request(app).patch('/produtos/999').set('Authorization', admin).send({ estoque: 1 }))
+        .status,
+    ).toBe(404);
+    expect(
+      (await request(app).patch('/produtos/abc').set('Authorization', admin).send({ estoque: 1 }))
+        .status,
+    ).toBe(400);
   });
 });
 
 describe('DELETE /produtos/:id', () => {
   it('desativa sem apagar', async () => {
     const p = await criar({ nome: 'Lavanda' });
-    const res = await request(app).delete(`/produtos/${p.id}`);
+    const res = await request(app).delete(`/produtos/${p.id}`).set('Authorization', admin);
     expect(res.status).toBe(204);
     const noBanco = await prisma.produto.findUnique({ where: { id: p.id } });
     expect(noBanco?.ativo).toBe(false);

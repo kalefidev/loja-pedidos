@@ -13,7 +13,10 @@ process.env.DATABASE_URL = url;
 
 export default defineConfig({
   test: {
-    env: { DATABASE_URL: url },
+    env: {
+      DATABASE_URL: url,
+      JWT_SECRET: process.env.JWT_SECRET ?? 'segredo-so-para-testes-0123456789abcdef',
+    },
     globalSetup: './tests/global-setup.ts',
     fileParallelism: false,
   },

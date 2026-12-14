@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { soAdmin } from '../auth/middleware.js';
 import { prisma } from '../db.js';
 import { ErroApi, validar } from '../erros.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -67,9 +68,10 @@ rotasProdutos.get(
   }),
 );
 
-// Escrita sem autenticação por enquanto: o bloco 5.2 restringe a admin.
+// Escrita só para admin.
 rotasProdutos.post(
   '/',
+  soAdmin,
   validar({ body: produtoBody }, async ({ body }, _req, res) => {
     const produto = await prisma.produto
       .create({ data: { ...body, slug: body.slug ?? slugify(body.nome) } })
@@ -80,6 +82,7 @@ rotasProdutos.post(
 
 rotasProdutos.patch(
   '/:id',
+  soAdmin,
   validar({ params: idParams, body: produtoParcial }, async ({ params, body }, _req, res) => {
     const produto = await prisma.produto
       .update({ where: { id: params.id }, data: body })
@@ -90,6 +93,7 @@ rotasProdutos.patch(
 
 rotasProdutos.delete(
   '/:id',
+  soAdmin,
   validar({ params: idParams }, async ({ params }, _req, res) => {
     await prisma.produto
       .update({ where: { id: params.id }, data: { ativo: false } })
