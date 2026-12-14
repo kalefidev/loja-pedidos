@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Imports com .js: o client compilado pelo tsc roda direto no Node (npm start / Docker).
+  importFileExtension = "js"
 }
 
 datasource db {
