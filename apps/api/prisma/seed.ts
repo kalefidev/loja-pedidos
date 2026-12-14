@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/db.js';
+import { slugify } from '../src/produtos/esquemas.js';
 
 // Dados fictícios do Ateliê Vela. Idempotente: pode rodar quantas vezes quiser.
 const produtos = [
@@ -21,15 +22,6 @@ const produtos = [
   ['Home Spray Eucalipto', 'Spray de ambiente e tecidos. 200 ml.', 3990, 40],
   ['Kit Degustação', 'Três velas de 80 g: lavanda, baunilha e chá branco.', 9990, 5],
 ] as const;
-
-function slugify(texto: string) {
-  return texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
 
 function senha(nome: string) {
   const valor = process.env[nome];

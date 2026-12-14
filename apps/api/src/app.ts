@@ -1,0 +1,21 @@
+import express from 'express';
+import { prisma } from './db.js';
+import { ErroApi, errorHandler } from './erros.js';
+import { rotasProdutos } from './produtos/rotas.js';
+
+export const app = express();
+
+app.use(express.json());
+
+app.get('/saude', async (_req, res) => {
+  await prisma.$queryRaw`SELECT 1`;
+  res.json({ status: 'ok' });
+});
+
+app.use('/produtos', rotasProdutos);
+
+app.use(() => {
+  throw new ErroApi(404, 'ROTA_NAO_ENCONTRADA', 'Rota não encontrada');
+});
+
+app.use(errorHandler);
