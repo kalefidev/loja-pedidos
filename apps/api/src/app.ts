@@ -2,6 +2,7 @@ import express from 'express';
 import { prisma } from './db.js';
 import { ErroApi, errorHandler } from './erros.js';
 import { rotasAuth } from './auth/rotas.js';
+import { rotasPedidos } from './pedidos/rotas.js';
 import { rotasProdutos } from './produtos/rotas.js';
 
 export const app = express();
@@ -15,6 +16,7 @@ app.get('/saude', async (_req, res) => {
 
 app.use('/auth', rotasAuth);
 app.use('/produtos', rotasProdutos);
+app.use('/pedidos', rotasPedidos);
 
 app.use(() => {
   throw new ErroApi(404, 'ROTA_NAO_ENCONTRADA', 'Rota não encontrada');
