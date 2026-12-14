@@ -1,6 +1,7 @@
 import express from 'express';
 import { prisma } from './db.js';
 import { ErroApi, errorHandler } from './erros.js';
+import { rotasAuth } from './auth/rotas.js';
 import { rotasProdutos } from './produtos/rotas.js';
 
 export const app = express();
@@ -12,6 +13,7 @@ app.get('/saude', async (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+app.use('/auth', rotasAuth);
 app.use('/produtos', rotasProdutos);
 
 app.use(() => {
