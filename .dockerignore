@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/coverage
+**/storybook-static
+**/playwright-report
+**/test-results
+**/src/generated
+.git
+.github
+.vercel
+.env
+.env.*
+!.env.example
+e2e
+docs

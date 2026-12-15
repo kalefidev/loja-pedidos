@@ -1,5 +1,11 @@
 name: loja-pedidos
 
+# `docker compose up` sobe tudo: banco, migrations + seed, API e web em http://localhost:8080.
+# Segredos (JWT_SECRET, SEED_SENHA_*) vêm do .env da raiz (veja .env.example).
+x-api-env: &api-env
+  DATABASE_URL: postgresql://loja:loja@db:5432/loja
+  JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+
 services:
   db:
     image: postgres:17
@@ -16,6 +22,46 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U loja -d loja']
       interval: 2s
       retries: 15
+
+  # Roda uma vez: aplica as migrations e o seed (idempotente) e sai.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    working_dir: /app/apps/api
+    user: node
+    command: sh -c "npx prisma migrate deploy && npx prisma db seed"
+    environment:
+      <<: *api-env
+      SEED_SENHA_ADMIN: ${SEED_SENHA_ADMIN:?defina SEED_SENHA_ADMIN no .env}
+      SEED_SENHA_CLIENTE: ${SEED_SENHA_CLIENTE:?defina SEED_SENHA_CLIENTE no .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-env
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/saude']
+      interval: 3s
+      retries: 20
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   dados-db:

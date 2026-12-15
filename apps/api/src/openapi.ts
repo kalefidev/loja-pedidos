@@ -107,6 +107,10 @@ export const documento = {
     description:
       'Projeto de demonstração. Valores em centavos (inteiro). Rotas com cadeado pedem `Authorization: Bearer <token>`; o token sai de `/auth/login`.',
   },
+  servers: [
+    { url: '/api', description: 'Atrás do front (deploy na Vercel e docker compose)' },
+    { url: '/', description: 'API direta (npm run dev)' },
+  ],
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
     schemas: Object.fromEntries(Object.entries(esquemas).map(([k, s]) => [k, js(s, 'output')])),
