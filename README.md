@@ -24,6 +24,21 @@ Se o `UPDATE` afeta 0 linhas, a API faz rollback e responde `409 ESTOQUE_INSUFIC
 
 Detalhes da API, com o diagrama de sequência do pedido, em [docs/arquitetura.md](docs/arquitetura.md).
 
+## Canal de atendimento
+
+O [atendente-ia](https://github.com/kalefidev/atendente-ia) consulta e cria pedidos por duas rotas próprias, com um token de serviço que não é conta de usuário nem de admin:
+
+| Rota                                 | O que faz                                                 |
+| ------------------------------------ | --------------------------------------------------------- |
+| `POST /atendimento/pedidos/consulta` | devolve o pedido só se o número **e** o e-mail conferirem |
+| `POST /atendimento/pedidos`          | cria um pedido com o e-mail informado pelo cliente        |
+
+- O token só vale nessas rotas: não lista pedidos, não muda status, não mexe em produto nem em usuário. A API guarda apenas o SHA-256 dele (`SERVICO_TOKEN_HASH`) e compara em tempo constante.
+- "Número que não existe" e "e-mail que não confere" têm a mesma resposta.
+- 5 consultas erradas em 15 minutos, para o mesmo pedido, e-mail ou conversa, respondem 429. A contagem fica no banco, então vale entre instâncias.
+- O pedido do canal não entra na conta de nenhum cliente: fica em um usuário interno sem login, com o e-mail informado. Por isso não aparece em "meus pedidos" no site; o admin vê como os demais.
+- A mesma confirmação repetida (mesma `chave`) não grava outro pedido.
+
 ## Arquitetura
 
 ```mermaid
