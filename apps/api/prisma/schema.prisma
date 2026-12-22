@@ -57,6 +57,9 @@ model Pedido {
   totalCentavos Int
   criadoEm      DateTime     @default(now())
   itens         ItemPedido[]
+  /// Só em pedido do canal de atendimento: e-mail informado pelo cliente e chave contra gravação dupla
+  emailContato     String?
+  chaveAtendimento String?  @unique
 
   @@index([usuarioId])
   @@map("pedidos")
@@ -74,4 +77,14 @@ model ItemPedido {
 
   @@unique([pedidoId, produtoId])
   @@map("itens_pedido")
+}
+
+/// Falhas recentes de consulta de pedido pelo atendimento (limite de tentativas)
+model TentativaConsulta {
+  id       Int      @id @default(autoincrement())
+  chave    String
+  criadoEm DateTime @default(now())
+
+  @@index([chave, criadoEm])
+  @@map("tentativas_consulta")
 }
