@@ -8,7 +8,13 @@ describe('documentação', () => {
     expect(res.status).toBe(200);
     expect(res.body.openapi).toBe('3.1.0');
     expect(Object.keys(res.body.paths)).toEqual(
-      expect.arrayContaining(['/auth/login', '/produtos', '/pedidos', '/pedidos/{id}/cancelar']),
+      expect.arrayContaining([
+        '/auth/login',
+        '/produtos',
+        '/pedidos',
+        '/pedidos/{id}/cancelar',
+        '/atendimento/pedidos',
+      ]),
     );
     const pedido = res.body.paths['/pedidos'].post.requestBody.content['application/json'].schema;
     expect(pedido.properties.itens.items.properties.qtd).toMatchObject({ minimum: 1, maximum: 99 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const email = z.string().trim().toLowerCase().pipe(z.email('e-mail inválido'));
+export const email = z.string().trim().toLowerCase().pipe(z.email('e-mail inválido'));
 
 export const cadastroBody = z.object({
   nome: z.string().trim().min(1).max(120),

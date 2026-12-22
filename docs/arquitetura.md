@@ -47,6 +47,14 @@ sequenceDiagram
   API-->>C: 201 pedido
 ```
 
+## Canal de atendimento
+
+As rotas `/atendimento/*` têm autenticação própria (`atendimento/rotas.ts`): um token de serviço, que não é JWT. Assim a permissão é o próprio desenho: o token não passa por `autenticar` e um JWT de cliente ou admin não passa por `autenticarServico`.
+
+A consulta compara o e-mail no servidor (o do dono do pedido ou, em pedido do canal, o informado na compra). Antes de comparar, grava a tentativa na tabela `tentativas_consulta`; se a consulta der certo, o registro é apagado. Registrar primeiro impede que chamadas em paralelo passem do limite.
+
+O limite por pedido tem um custo conhecido: alguém pode errar de propósito e travar a consulta daquele número por 15 minutos.
+
 ## Decisões e trade-offs
 
 - **Nunca vender além do estoque.** A checagem e o débito são o mesmo `UPDATE ... WHERE estoque >= qtd`. Com dois pedidos ao mesmo tempo, o segundo espera o lock da linha, reavalia o `WHERE` e afeta 0 linhas. Há um teste com dois `POST /pedidos` em paralelo para estoque 1: sai exatamente um 201 e um 409. O `CHECK (estoque >= 0)` no banco é a segunda rede de proteção.

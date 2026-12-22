@@ -16,6 +16,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: url,
       JWT_SECRET: process.env.JWT_SECRET ?? 'segredo-so-para-testes-0123456789abcdef',
+      // SHA-256 de TOKEN_SERVICO (tests/ajuda.ts)
+      SERVICO_TOKEN_HASH: 'be16b4c27cca4ec3de102954192d04158e21dc94192c4102c4362f5238e22baa',
     },
     globalSetup: './tests/global-setup.ts',
     fileParallelism: false,
