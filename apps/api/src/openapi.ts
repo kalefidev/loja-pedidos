@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { consultaBody, pedidoAtendimentoBody } from './atendimento/esquemas.js';
 import { cadastroBody, loginBody } from './auth/esquemas.js';
 import { criarPedidoBody, statusBody } from './pedidos/esquemas.js';
 import {
@@ -56,6 +57,9 @@ const pedido = z.object({
     }),
   ),
 });
+const pedidoAtendimento = pedido.omit({ usuarioId: true }).extend({
+  itens: z.array(pedido.shape.itens.element.omit({ id: true, pedidoId: true, produtoId: true })),
+});
 const esquemas = {
   Usuario: usuario,
   Sessao: z.object({ token: z.string().describe('JWT, vale 15 min'), usuario }),
@@ -67,6 +71,7 @@ const esquemas = {
     porPagina: z.int(),
   }),
   Pedido: pedido,
+  PedidoAtendimento: pedidoAtendimento,
   Erro: z.object({
     erro: z.object({ codigo: z.string(), mensagem: z.string(), detalhes: z.unknown().optional() }),
   }),
@@ -98,6 +103,7 @@ function parametros(s: z.ZodObject, onde: 'path' | 'query') {
 }
 const comId = { parameters: parametros(idParams, 'path') };
 const logado = { security: [{ bearer: [] }] };
+const doServico = { security: [{ servico: [] }] };
 
 export const documento = {
   openapi: '3.1.0',
@@ -112,7 +118,10 @@ export const documento = {
     { url: '/', description: 'API direta (npm run dev)' },
   ],
   components: {
-    securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    securitySchemes: {
+      bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      servico: { type: 'http', scheme: 'bearer', description: 'Token do canal de atendimento' },
+    },
     schemas: Object.fromEntries(Object.entries(esquemas).map(([k, s]) => [k, js(s, 'output')])),
   },
   paths: {
@@ -207,6 +216,27 @@ export const documento = {
         ...comId,
         requestBody: corpo(statusBody),
         responses: { 200: ok('Atualizado', ref('Pedido')), ...erros(400, 401, 403, 404, 409) },
+      },
+    },
+    '/atendimento/pedidos/consulta': {
+      post: {
+        tags: ['atendimento'],
+        summary: 'Consulta por número e e-mail (5 falhas em 15 min → 429)',
+        ...doServico,
+        requestBody: corpo(consultaBody),
+        responses: { 200: ok('Pedido', ref('PedidoAtendimento')), ...erros(400, 401, 404, 429) },
+      },
+    },
+    '/atendimento/pedidos': {
+      post: {
+        tags: ['atendimento'],
+        summary: 'Cria pedido pelo canal de atendimento',
+        ...doServico,
+        requestBody: corpo(pedidoAtendimentoBody),
+        responses: {
+          201: ok('Criado', ref('PedidoAtendimento')),
+          ...erros(400, 401, 404, 409),
+        },
       },
     },
     '/pedidos/{id}/cancelar': {

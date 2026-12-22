@@ -4,11 +4,8 @@ import { prisma } from '../db.js';
 import { ErroApi, validar } from '../erros.js';
 import type { StatusPedido } from '../generated/prisma/client.js';
 import { idParams } from '../produtos/esquemas.js';
+import { comItens, criarPedido } from './criar.js';
 import { criarPedidoBody, statusBody } from './esquemas.js';
-
-const comItens = {
-  itens: { include: { produto: { select: { nome: true, slug: true } } } },
-} as const;
 
 const transicoes: Record<StatusPedido, StatusPedido[]> = {
   pendente: ['pago', 'cancelado'],
@@ -59,43 +56,7 @@ rotasPedidos.use(autenticar);
 rotasPedidos.post(
   '/',
   validar({ body: criarPedidoBody }, async ({ body }, req, res) => {
-    // Ordem fixa por produto: dois pedidos com os mesmos itens travam as linhas
-    // na mesma ordem e não entram em deadlock.
-    const itens = body.itens.toSorted((a, b) => a.produtoId - b.produtoId);
-    const ids = itens.map((i) => i.produtoId);
-
-    const pedido = await prisma.$transaction(async (tx) => {
-      const produtos = await tx.produto.findMany({ where: { id: { in: ids }, ativo: true } });
-      const preco = new Map(produtos.map((p) => [p.id, p.precoCentavos]));
-      const faltando = ids.filter((id) => !preco.has(id));
-      if (faltando.length) {
-        throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', 'Produto não encontrado', { faltando });
-      }
-
-      // A regra central: só debita se ainda houver estoque, num único UPDATE atômico.
-      // 0 linhas afetadas = estoque insuficiente; o throw desfaz a transação toda.
-      for (const { produtoId, qtd } of itens) {
-        const { count } = await tx.produto.updateMany({
-          where: { id: produtoId, estoque: { gte: qtd } },
-          data: { estoque: { decrement: qtd } },
-        });
-        if (!count) {
-          throw new ErroApi(409, 'ESTOQUE_INSUFICIENTE', 'Estoque insuficiente', { produtoId });
-        }
-      }
-
-      return tx.pedido.create({
-        data: {
-          usuarioId: req.usuario!.id,
-          totalCentavos: itens.reduce((t, i) => t + preco.get(i.produtoId)! * i.qtd, 0),
-          itens: {
-            create: itens.map((i) => ({ ...i, precoUnitarioCentavos: preco.get(i.produtoId)! })),
-          },
-        },
-        include: comItens,
-      });
-    });
-    res.status(201).json(pedido);
+    res.status(201).json(await criarPedido(req.usuario!.id, body.itens));
   }),
 );
 

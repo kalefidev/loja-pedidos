@@ -1,4 +1,5 @@
 import express from 'express';
+import { rotasAtendimento } from './atendimento/rotas.js';
 import { prisma } from './db.js';
 import { ErroApi, errorHandler } from './erros.js';
 import { rotasDocs } from './openapi.js';
@@ -19,6 +20,7 @@ app.use(rotasDocs);
 app.use('/auth', rotasAuth);
 app.use('/produtos', rotasProdutos);
 app.use('/pedidos', rotasPedidos);
+app.use('/atendimento', rotasAtendimento);
 
 app.use(() => {
   throw new ErroApi(404, 'ROTA_NAO_ENCONTRADA', 'Rota não encontrada');

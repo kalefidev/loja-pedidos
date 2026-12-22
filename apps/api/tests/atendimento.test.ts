@@ -149,14 +149,17 @@ describe('POST /atendimento/pedidos/consulta', () => {
     const outro = await pedidoDe('b@exemplo.test');
     for (let i = 1; i <= 5; i++)
       await consultar(200 + i, `z${i}@exemplo.test`, { origem: 'conversa-1' });
-    expect((await consultar(outro.id, 'b@exemplo.test', { origem: 'conversa-1' })).status).toBe(429);
-    expect((await consultar(outro.id, 'b@exemplo.test', { origem: 'conversa-2' })).status).toBe(200);
+    expect((await consultar(outro.id, 'b@exemplo.test', { origem: 'conversa-1' })).status).toBe(
+      429,
+    );
+    expect((await consultar(outro.id, 'b@exemplo.test', { origem: 'conversa-2' })).status).toBe(
+      200,
+    );
   });
 
   it('acertos não contam e o limite vale com pedidos em paralelo', async () => {
     const { id } = await pedidoDe('a@exemplo.test');
-    for (let i = 0; i < 8; i++)
-      expect((await consultar(id, 'a@exemplo.test')).status).toBe(200);
+    for (let i = 0; i < 8; i++) expect((await consultar(id, 'a@exemplo.test')).status).toBe(200);
     const respostas = await Promise.all(
       Array.from({ length: 12 }, (_, i) => consultar(id, `p${i}@exemplo.test`)),
     );
@@ -189,9 +192,14 @@ describe('POST /atendimento/pedidos', () => {
     const todos = await request(app).get('/pedidos').set('Authorization', admin.auth);
     expect(todos.body).toHaveLength(1);
     // as respostas de cliente e admin continuam com os mesmos campos de antes
-    expect(Object.keys(todos.body[0]).sort()).toEqual(
-      ['criadoEm', 'id', 'itens', 'status', 'totalCentavos', 'usuarioId'],
-    );
+    expect(Object.keys(todos.body[0]).sort()).toEqual([
+      'criadoEm',
+      'id',
+      'itens',
+      'status',
+      'totalCentavos',
+      'usuarioId',
+    ]);
     expect((await consultar(res.body.id, cliente.usuario.email)).status).toBe(200);
   });
 
